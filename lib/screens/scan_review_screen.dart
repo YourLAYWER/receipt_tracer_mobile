@@ -34,11 +34,30 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
 
   final ImagePicker _picker = ImagePicker();
 
+  List<String> _categories = List<String>.from(_defaultCategories);
   File? _selectedImage;
   ScanResult? _scanResult;
   bool _isScanning = false;
   bool _isSaving = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final categories = await widget.apiService.getCategories();
+      if (!mounted || categories.isEmpty) return;
+      setState(() {
+        _categories = categories;
+      });
+    } on ApiException {
+      // Keep _fallbackCategories so editing remains usable offline or mid-outage
+    }
+  }
 
   String _formatRand(double value) => 'R${value.toStringAsFixed(2)}';
 
@@ -152,14 +171,14 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      initialValue: _defaultCategories.contains(selectedCategory)
+                      initialValue: _categories.contains(selectedCategory)
                           ? selectedCategory
                           : 'Uncategorized',
                       decoration: const InputDecoration(
                         labelText: 'Category',
                         border: OutlineInputBorder(),
                       ),
-                      items: _defaultCategories
+                      items: _categories
                           .map(
                             (cat) => DropdownMenuItem(
                           value: cat,

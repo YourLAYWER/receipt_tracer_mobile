@@ -156,4 +156,19 @@ class ApiService {
         return ApiException(fallback, statusCode: statusCode);
     }
   }
+
+  /// Fetches available category names from config/categories.json via FastAPI.
+  Future<List<String>> getCategories() async {
+    try {
+      final response = await _dio.get('/categories');
+      final map = _asJsonMap(response.data);
+      final raw = map?['categories'];
+      if (raw is! List) {
+        throw const ApiException('Invalid categories response from server.');
+      }
+      return raw.map((e) => e.toString()).toList();
+    } on DioException catch (e) {
+      throw _mapDioError(e, fallback: 'Failed to load categories.');
+    }
+  }
 }
