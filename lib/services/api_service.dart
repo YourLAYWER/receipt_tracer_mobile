@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import '../config/api_config.dart';
 import '../models/receipt_models.dart';
 import '../models/report_summary.dart';
+import '../models/receipt_summary.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -169,6 +170,29 @@ class ApiService {
       return raw.map((e) => e.toString()).toList();
     } on DioException catch (e) {
       throw _mapDioError(e, fallback: 'Failed to load categories.');
+    }
+  }
+
+  Future<List<ReceiptSummary>> getReceipts({int limit = 50}) async {
+    try {
+      final response = await _dio.get(
+        '/receipts',
+        queryParameters: {'limit': limit},
+      );
+      final data = response.data;
+      if (data is! List) {
+        throw const ApiException('Invalid receipts list from server.');
+      }
+      final items = <ReceiptSummary>[];
+      for (final raw in data) {
+        final map = _asJsonMap(raw);
+        if (map != null) {
+          items.add(ReceiptSummary.fromJson(map));
+        }
+      }
+      return items;
+    } on DioException catch (e) {
+      throw _mapDioError(e, fallback: 'Failed to load receipt history.');
     }
   }
 }
